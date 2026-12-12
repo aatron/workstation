@@ -28,6 +28,8 @@ STEPS=(
 	install_go
 	install_aspire
 	install_wallust
+	install_pyannote
+	install_whisper_cpp
 	# Agents and CLIs
 	install_claude_code
 	install_cursor_agent

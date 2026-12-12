@@ -701,6 +701,32 @@ install_python() {
 	pipx upgrade-all || true
 }
 
+# Local speech-to-text and speaker diarization, CPU only. pyannote downloads its
+# models from Hugging Face, which needs a token (see the message below).
+install_pyannote() {
+	local uv="$HOME/.local/bin/uv" venv="$HOME/.local/share/workstation/pyannote"
+	[[ -x $uv ]] || { echo "uv is missing: run install_python first" >&2; return 1; }
+	[[ -x $venv/bin/python ]] || "$uv" venv "$venv"
+	"$uv" pip install --python "$venv/bin/python" torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+	"$uv" pip install --python "$venv/bin/python" pyannote.audio
+	echo "pyannote.audio is in $venv. Accept the model terms for pyannote/speaker-diarization-3.1 on Hugging Face, then set HF_TOKEN."
+}
+
+# whisper.cpp builds a CPU-only whisper-cli. base.en is a fast default for English.
+install_whisper_cpp() {
+	local src="$HOME/.local/share/whisper.cpp"
+	if [[ -d $src/.git ]]; then
+		git -C "$src" pull --ff-only
+	else
+		git clone --depth 1 https://github.com/ggml-org/whisper.cpp "$src"
+	fi
+	cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release
+	cmake --build "$src/build" -j"$(nproc)" --config Release --target whisper-cli
+	mkdir -p "$HOME/.local/bin"
+	install -m 755 "$src/build/bin/whisper-cli" "$HOME/.local/bin/whisper-cli"
+	[[ -s $src/models/ggml-base.en.bin ]] || bash "$src/models/download-ggml-model.sh" base.en
+}
+
 # .NET: Microsoft's dotnet-install into ~/.dotnet, on the newest channel that is
 # generally available (11.0 is still a release candidate, so 10.0 until it ships).
 install_dotnet() {
