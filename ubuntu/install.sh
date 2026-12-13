@@ -28,8 +28,6 @@ STEPS=(
 	install_go
 	install_aspire
 	install_wallust
-	install_pyannote
-	install_whisper_cpp
 	# Agents and CLIs
 	install_claude_code
 	install_cursor_agent
@@ -72,6 +70,11 @@ STEPS=(
 	# Last: sends the test notification
 	ntfy_test
 )
+
+# Steps from another repo, such as a private overlay (see source_extra_steps).
+source "$SCRIPT_DIR/extras.sh"
+source_extra_steps
+STEPS+=(${EXTRA_STEPS[@]+"${EXTRA_STEPS[@]}"})
 
 if [[ ${1:-} == --list ]]; then
 	printf '%s\n' "${STEPS[@]}"
@@ -129,7 +132,7 @@ ok=()
 failed=()
 for step in "${run[@]}"; do
 	echo "==> $step"
-	if bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; "$1"' _ "$step"; then
+	if bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; source_extra_steps; "$1"' _ "$step"; then
 		ok+=("$step")
 	else
 		failed+=("$step")

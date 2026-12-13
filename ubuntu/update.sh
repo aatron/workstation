@@ -43,9 +43,9 @@ main() {
 		local mode="$1" step="$2"
 		echo "==> $step"
 		if [[ $mode == user ]]; then
-			as_user env PATH="$user_path" SCRIPT_DIR="$SCRIPT_DIR" bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; "$1"' _ "$step"
+			as_user env PATH="$user_path" SCRIPT_DIR="$SCRIPT_DIR" bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; source_extra_steps; "$1"' _ "$step"
 		else
-			bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; "$1"' _ "$step"
+			bash -euo pipefail -c 'source "$SCRIPT_DIR/extras.sh"; source_extra_steps; "$1"' _ "$step"
 		fi
 	}
 	record() { if "$@"; then ok+=("$2"); else failed+=("$2"); fi; }
@@ -58,6 +58,12 @@ main() {
 	done
 	# Host libs for Playwright browsers (needs root; Playwright owns the apt list).
 	record run root install_playwright_host_deps
+
+	# Steps from a private overlay, if one is installed (see source_extra_steps).
+	source_extra_steps
+	for step in ${EXTRA_UPDATE_STEPS[@]+"${EXTRA_UPDATE_STEPS[@]}"}; do
+		record run user "$step"
+	done
 
 	record run root install_hyprland
 

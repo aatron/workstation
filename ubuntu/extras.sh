@@ -21,6 +21,15 @@ bashrc_line() {
 	grep -qxF "$1" "$HOME/.bashrc" 2>/dev/null || echo "$1" >> "$HOME/.bashrc"
 }
 
+# Steps from another repo, such as a private overlay. The file defines step
+# functions and lists them in EXTRA_STEPS (install.sh) and EXTRA_UPDATE_STEPS
+# (update.sh, run as the user). The weekly update sources it as root, so it gets
+# the same trust as this repo.
+EXTRA_STEPS_FILE="${WORKSTATION_EXTRA_STEPS:-$USER_HOME/.config/workstation/extra-steps.sh}"
+source_extra_steps() {
+	[[ ! -f $EXTRA_STEPS_FILE ]] || source "$EXTRA_STEPS_FILE"
+}
+
 # System packages: update, upgrade, then everything in apt-packages.txt.
 apt_packages() {
 	sudo apt-get update
@@ -699,32 +708,6 @@ install_python() {
 	"$HOME/.local/bin/uv" python install
 	"$HOME/.local/bin/uv" python upgrade
 	pipx upgrade-all || true
-}
-
-# Local speech-to-text and speaker diarization, CPU only. pyannote downloads its
-# models from Hugging Face, which needs a token (see the message below).
-install_pyannote() {
-	local uv="$HOME/.local/bin/uv" venv="$HOME/.local/share/workstation/pyannote"
-	[[ -x $uv ]] || { echo "uv is missing: run install_python first" >&2; return 1; }
-	[[ -x $venv/bin/python ]] || "$uv" venv "$venv"
-	"$uv" pip install --python "$venv/bin/python" torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-	"$uv" pip install --python "$venv/bin/python" pyannote.audio
-	echo "pyannote.audio is in $venv. Accept the model terms for pyannote/speaker-diarization-3.1 on Hugging Face, then set HF_TOKEN."
-}
-
-# whisper.cpp builds a CPU-only whisper-cli. base.en is a fast default for English.
-install_whisper_cpp() {
-	local src="$HOME/.local/share/whisper.cpp"
-	if [[ -d $src/.git ]]; then
-		git -C "$src" pull --ff-only
-	else
-		git clone --depth 1 https://github.com/ggml-org/whisper.cpp "$src"
-	fi
-	cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release
-	cmake --build "$src/build" -j"$(nproc)" --config Release --target whisper-cli
-	mkdir -p "$HOME/.local/bin"
-	install -m 755 "$src/build/bin/whisper-cli" "$HOME/.local/bin/whisper-cli"
-	[[ -s $src/models/ggml-base.en.bin ]] || bash "$src/models/download-ggml-model.sh" base.en
 }
 
 # .NET: Microsoft's dotnet-install into ~/.dotnet, on the newest channel that is

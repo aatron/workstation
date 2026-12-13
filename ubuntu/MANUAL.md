@@ -26,6 +26,14 @@ Everything in the install is pinned or floats to the latest stable on purpose: a
 packages and the language toolchains (rust, node LTS, python, .NET) are the newest at
 install time, the Hyprland stack is pinned in `extras.sh`.
 
+### Extra steps from another repo
+
+Another repo (such as a private one) can add its own steps: put a file at
+`~/.config/workstation/extra-steps.sh` (or set `WORKSTATION_EXTRA_STEPS`) that defines
+the step functions and lists them in `EXTRA_STEPS`, plus `EXTRA_UPDATE_STEPS` for the
+weekly update. `install.sh` then runs, lists and re-runs them like its own steps. Without
+the file, nothing changes.
+
 ## Sign-ins
 
 Open a **new terminal** and paste:
